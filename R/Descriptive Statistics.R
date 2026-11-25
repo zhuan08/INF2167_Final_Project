@@ -51,3 +51,42 @@ knitr::kable(
   digits = 2,
   caption = "Stroke history by smoking status"
 )
+
+# Stroke Hisotry by Smoking Status and Gneder 
+sex_smoking_summary <- cleaned_df %>%
+  group_by(smoking_status, gender) %>%
+  summarise(
+    N = n(),
+    Stroke_cases = sum(stroke == 1),
+    Stroke_percent = 100 * mean(stroke == 1),
+    .groups = "drop"
+  )
+
+knitr::kable(
+  sex_smoking_summary,
+  digits = 2,
+  caption = "Stroke history by smoking status and sex"
+)
+
+ggplot(sex_smoking_summary,
+       aes(x = smoking_status, y = Stroke_percent, fill = gender)) +
+  geom_col(
+    position = position_dodge(width = 0.75),
+    width = 0.65
+  ) +
+  geom_text(
+    aes(label = paste0(round(Stroke_percent, 1), "%")),
+    position = position_dodge(width = 0.75),
+    vjust = -0.5,
+    size = 3.5
+  ) +
+  scale_fill_manual(values = c("#4682B4", "#E9A66B")) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.15))) +
+  labs(
+    title = "Stroke History by Smoking Status and Sex",
+    subtitle = "Percentages within each smoking-status and sex group",
+    x = "Smoking status",
+    y = "Participants reporting stroke (%)",
+    fill = "Sex"
+  ) +
+  theme_minimal(base_size = 12)
