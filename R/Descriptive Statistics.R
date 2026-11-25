@@ -28,10 +28,7 @@ sex_table <- cleaned_df %>%
 knitr::kable(sex_table, digits = 2, caption = "Sex distribution")
 
 # Stoke History tbale 
-stroke_table <- cleaned_df %>%
-  mutate(Stroke_history = ifelse(stroke == 1, "Yes", "No")) %>%
-  count(Stroke_history, name = "N") %>%
-  mutate(Percent = 100 * N / sum(N))
+stroke_table <- cleaned_df %>% count(stroke, name = "N") %>% rename(Stroke_history = stroke) %>% mutate(Percent = 100 * N / sum(N))
 
 knitr::kable(stroke_table, digits = 2, caption = "Stroke history")
 
