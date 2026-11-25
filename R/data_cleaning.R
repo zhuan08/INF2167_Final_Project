@@ -11,5 +11,10 @@ cleaned_df <- stroke_df %>% select(gender, age, stroke, smoking_status) %>% drop
       smoking_status,
       levels = c("Never Smoked", "Former Smoker", "Current Smoker")
     ),
-    gender = factor(gender, levels = c("Male", "Female"))
+    gender = factor(gender, levels = c("Male", "Female")),
+    stroke = factor(
+      stroke,
+      levels = c(0, 1),
+      labels = c("No", "Yes")
+    )
   )
