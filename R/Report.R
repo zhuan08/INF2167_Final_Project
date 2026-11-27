@@ -16,15 +16,25 @@ cleaned_df <- stroke_df %>% select(gender, age, stroke, smoking_status) %>% drop
       smoking_status,
       levels = c("Never Smoked", "Former Smoker", "Current Smoker")
     ),
-    gender = factor(gender, levels = c("Male", "Female")),
+    gender = factor(
+      gender, 
+      levels = c("Male", "Female")),
     stroke = factor(
       stroke,
       levels = c(0, 1),
       labels = c("No", "Yes")
     )
-  )
+)
 
-######## Descriptive Statistics ########
+stroke_df %>% 
+  count(stroke)
+
+cleaned_df %>% 
+  count(stroke)
+
+# After cleaning, we keep all of the "Yes" responses to stroke, and lose 4 "No" reponses to stroke
+
+######## Descriptive Statistics (EDA) ########
 # Age table 
 age_table <- cleaned_df %>%
   summarise(
@@ -78,8 +88,7 @@ sex_smoking_summary <- cleaned_df %>%
   summarise(
     N = n(),
     Stroke_cases = sum(stroke == "Yes"),
-    Stroke_percent = 100 * mean(stroke == "Yes"),
-    .groups = "drop"
+    Stroke_percent = 100 * mean(stroke == "Yes")
   )
 
 # Table 5. Stroke history by smoking status and sex
