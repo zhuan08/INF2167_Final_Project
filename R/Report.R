@@ -143,8 +143,7 @@ kknn_model <- train(
   stroke ~ smoking_status + age + gender,
   data = df_train,
   method = "kknn",
-  trControl = trainControl(method = "cv", 
-                           number = 10),
+  trControl = trainControl(method = "cv", number = 10, sampling = 'down'),
   tuneGrid = parameter_grid,
   metric = "Recall",
   scale = TRUE
