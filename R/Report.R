@@ -98,6 +98,27 @@ knitr::kable(
   caption = "Stroke history by smoking status and sex"
 )
 
+# Table 6. Age and stroke history by smoking status and sex
+summary_table <- cleaned_df %>%
+  group_by(smoking_status, gender) %>%
+  summarise(
+    N = n(),
+    Mean_age = mean(age, na.rm = TRUE),
+    SD_age = sd(age, na.rm = TRUE),
+    Stroke_cases = sum(stroke == "Yes"),
+    Stroke_percent = 100 * mean(stroke == "Yes"),
+    .groups = "drop"
+  )
+
+knitr::kable(
+  summary_table,
+  digits = 2,
+  col.names = c(
+    "Smoking status", "Sex", "N",
+    "Mean age", "SD age", "Stroke cases", "Stroke (%)"
+  ),
+  caption = "Age and stroke history by smoking status and sex"
+
 # Bar plot of Stroke History by Smoking Status and Gender
 ggplot(sex_smoking_summary,
        aes(x = smoking_status, y = Stroke_percent)) +
