@@ -1,0 +1,58 @@
+# INF2167 Research Project
+
+## Hale Chen, Suzanne Eveland, Karo Rastegari, Arka Roy, Alex Zhuang 
+
+## Research Question: To what extent is smoking status associated with the likelihood of reporting a history of stroke among U.S. adults, after accounting for age and sex?
+
+##### INTRODUCTION #####
+
+Stroke remains the fourth leading cause of death in the United States1, and third leading cause in Canada2. Age and sex are non-modifiable risk factors for stroke, meaning they cannot be altered to reduce risk2. However, there are risk factors that can be monitored, modified, and staged for intervention that can decrease the likelihood of stroke, such as weight, diet, high blood pressure (hypertension), alcohol intake, and cigarette usage2.
+The correlation between cigarette consumption and risk of stroke3, risk of dying from a stroke4, and long term-disability caused by a stroke5 is well documented. Likewise, the gendered differences in consumption of cigarettes6  and the gendered differences in diagnosis, care, and treatment for a stroke7 have been rigorously researched. Given the established link between cigarette use and stroke, and the differences in smoking prevalence between men and women, further research is warranted on smoking, a modifiable risk factor, to quantify its association with reported stroke history across age and sex.
+This research uses data collected from the U.S. Center for Disease Control and Prevention (CDC) in order to estimate stroke risk. Cigarette history and usage were extracted from the data set in conjunction with age, sex, and reported history of stroke. In order to determine how age, sex, and smoking history as predictors affect stroke as a response variable, KKNN– or weighted k-nearest neighbor– was used. After accounting for scaling issues due to the class imbalance of confirmed reports of stroke history and adjusting the KKNN model to use Minkowski distance for categorical predictors versus Euclidean , the model was inconclusive in reporting whether smoking was a sufficient enough of a predictor for high-accuracy classification. The precision and recall of the final model were low (--enter specifics here–), suggesting that continuous sourcing of up to date data on smoking behavior and stroke history is needed in order to balance the dataset and strengthen the evidence of said relationship. 
+
+##### RELEVANT LITERATURE #####
+
+Strokes remain a significant Canadian public health threat; in 2017-18, Canadian hospitals saw approximately 109,000 stroke events, an equivalent of a stroke every five minutes.1 Currently, cerebrovascular diseases remain among the ten leading causes of death for Canadians.2 Despite the decrease of age-standardized stroke rates over recent decades, the number of strokes in Canada continues to rise.1 This public health concern is underscored by feasible preventive measures that can reduce stroke risk: cigarette smoking remains a leading contributor to stroke risk, positioning it as a target for stroke prevention efforts.
+Cigarette smoking contributes to increased prevalence of stroke through multiple biological pathways, including heightened atherosclerosis and blood clot formations, which can damage cerebral blood circulation.3 Furthermore, cigarette smokers can increase the risk of stroke by two to four times compared to non-cigarette smoking.3 Studies supporting this heightened risk report 61% higher odds of stroke for smokers compared to non-smokers, where risk of stroke can increase by 12% for every additional five cigarettes smoked per day.4 Findings confirming the increased association of experiencing a stroke and smoking cigarettes are documented prevalently, highlighting the depth of evidence that speaks to this topic.5 However, despite the known risks, Canadian census data shows that in 2022, 10.9% of Canadians aged 15 and older, approximately 3.5 million people, reported cigarette use.6 
+The variables of age and sex are fundamental to understanding the relationship between cigarette smoking and strokes. Evidence speaks to the heightened stroke risk: the likelihood of experiencing a stroke doubles every decade after 55 years of age, while three-quarters of Canadians living with strokes are 65 years of age and older.7,8 Further, there are relationships that are demonstrated between age and cigarette use, where different age groups demonstrate different rates of cigarette use, highlighted by the 11.7% of Canadians 25 years of age and older who report cigarette use, compared to the 7.7% of Canadians aged 20 to 24 years.6 This relationship can be expanded upon when accounting sex: while Canadian men and women experience stroke similarly, women experience a greater share of stroke-related deaths and disability and men are more likely to smoke than women.6,8,9 Accounting for age and sex is therefore necessary to isolate the association between smoking status and stroke to understand the demographic patterns that underlie both.
+Given this evidence base, this research aims to explore the association between experiencing strokes and cigarette smoking. Integral to this project includes the sociodemographic variables of age and sex, to understand how these variables may influence this relationship. While the evidence base may stem from international sources, this study aims to clarify this relationship within a Canadian context. Situated within this context, the present research examines the extent to which smoking status is associated with the likelihood of reporting a history of stroke among Canadian adults after accounting for age and sex, contributing population-level evidence that can inform tobacco control and stroke prevention efforts as part of a broader public health response to preventing strokes from its prominent risk factors. 
+
+##### DATASET AND DATA PREPERATION #####
+```{r}
+######## Packages ########
+library(tidyverse) # For data manipulation
+library(knitr) # For visualizing tables
+install.packages("kknn")
+library(kknn) # For k-nearest neighbors (Minkowski) classification
+library(caret) # For confusion matrix and model evaluation
+
+######## Data Cleaning ########
+
+# Load the data
+stroke_df <- read_csv("stroke_dataset.csv")
+
+# Cleaned data for descriptive statistics
+cleaned_df <- stroke_df %>% select(gender, age, stroke, smoking_status) %>% drop_na() %>%
+  mutate(
+    smoking_status = factor(
+      smoking_status,
+      levels = c("Never Smoked", "Former Smoker", "Current Smoker")
+    ),
+    gender = factor(
+      gender, 
+      levels = c("Male", "Female")),
+    stroke = factor(
+      stroke,
+      levels = c(0, 1),
+      labels = c("No", "Yes")
+    )
+)
+
+stroke_df %>% 
+  count(stroke)
+
+cleaned_df %>% 
+  count(stroke)
+
+# Answering this research question began by first cleaning and extracting the data relevant to our inquiry. In line with our original research question we began by selecting gender, age, stroke, and smoking_status, and then removed any missing value points within those categories. Next, we turned these variables into categories so that we could use them as predictors for our final model. In cleaning this dataset we found that we kept all the reported “yes” stroke cases, however we lost 4 “no” stroke cases. 
+```
