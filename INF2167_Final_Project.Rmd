@@ -1,0 +1,377 @@
+---
+title: "INF2167_Final_Project"
+author: 'Hale Chen, Suzanne Eveland, Karo Rastegari, Arka Roy, Alex Zhuang '
+date: "2026-12-08"
+output:
+  pdf_document:
+    dev: cairo_pdf
+  html_document: default
+---
+
+```{r}
+######## Packages ########
+library(tidyverse) # For data manipulation
+library(knitr) # For visualizing tables
+install.packages("kknn")
+library(kknn) # For k-nearest neighbors (Minkowski) classification
+library(caret) # For confusion matrix and model evaluation
+install.packages("consort")
+library(consort) # For consort diagram
+```
+
+# Abstract
+
+Stroke is a major public health concern in the US, where cerebrovascular disease is one of the leading causes of death amongst Americans.^1^ There are a variety of risk factors, modifiable and non modifiable, that affect an individual's risk of stroke. This research uses data collected from the US Center for Disease Control and Prevention (CDC) to investigate the associations between smoking status and reported history of stroke, after accounting for age and sex. Through the use of exploratory data analysis and descriptive statistics this study found that former smokers reported the highest for stroke (7.42%) and individuals who reported stroke were generally older. A KKNN model was used as a method of predictive modeling, however with the current data we found the predictive performance was limited. These limitations were primarily a consequence of implementing downsampling in our KKNN model to account for the class imbalance between reported positive/negative stroke cases. Our use of downsampling favored finding true positive cases, but at the cost of precision. From a healthcare perspective we determined this to be a favorable decision, however the practical reliability and efficiency of our model is narrow as it could not establish a clear cause and effect relationship. Our predictive model ultimately highlights a concern in creating predictive models without a comprehensive dataset; in the meantime, further predictors can be used to raise the rate of precision, though a long term goal would be collecting more extensive population health data to support the literature more robustly.
+
+# Introduction
+
+Stroke remains the fourth leading cause of death in the United States.^2^ Age and sex are non-modifiable risk factors for stroke, meaning they cannot be altered to reduce risk. However, there are risk factors that can be monitored, modified, and staged for intervention that can decrease the likelihood of stroke, such as weight, diet, high blood pressure (hypertension), alcohol intake, and cigarette usage.^3^
+
+The correlation between cigarette consumption and risk of stroke^4^, risk of dying from a stroke^5^, and long term-disability caused by a stroke^6^ is well documented. Likewise, the sex differences in consumption of cigarettes^7^ and the sex differences in diagnosis, care, and treatment for a stroke^8^ have been rigorously researched. Given the established link between cigarette use and stroke, and the differences in smoking prevalence between men and women, further research is warranted on smoking, a modifiable risk factor, to quantify its association with reported stroke history across age and sex.
+
+This research uses data collected from the U.S. Center for Disease Control and Prevention (CDC) in order to estimate stroke risk. Smoking history was extracted from the data set in conjunction with age, sex, and reported history of stroke. In order to determine how age, sex, and smoking history as predictors affect stroke as a response variable, KKNN– or weighted k-nearest neighbor– was used. After accounting for scaling issues due to the class imbalance of confirmed reports of stroke history and adjusting the KKNN model to use Minkowski distance for categorical predictors versus Euclidean, the model was inconclusive in reporting whether smoking was a sufficient enough of a predictor for high-accuracy classification. The precision of the final model was low, 8%, suggesting that continuous sourcing of up to date data on smoking behavior and stroke history is needed in order to balance the dataset and strengthen the evidence of said relationship.
+
+# Background/Relevant Literature
+
+Strokes remain a significant American public health threat; each year, more than 795,000 people in the United States experience a stroke, an equivalent of a stroke every 40 seconds.^5^ Currently, cerebrovascular diseases remain among the ten leading causes of death for Americans, ranking fourth in 2023.^9^ Despite the decrease of age-standardized stroke rates over recent decades, the number of strokes in the United States continues to rise.^10^ This public health concern is underscored by feasible preventive measures that can reduce stroke risk: cigarette smoking remains a leading contributor to stroke risk, positioning it as a target for stroke prevention efforts.^11^
+
+Cigarette smoking contributes to increased prevalence of stroke through multiple biological pathways, including heightened atherosclerosis and blood clot formations, which can damage cerebral blood circulation.^12^ Furthermore, cigarette smokers can increase the risk of stroke by two to four times compared to non-cigarette smoking.^12^ Studies supporting this heightened risk report 61% higher odds of stroke for smokers compared to non-smokers, where risk of stroke can increase by 12% for every additional five cigarettes smoked per day.^4^ Findings confirming the increased association of experiencing a stroke and smoking cigarettes are documented prevalently, highlighting the depth of evidence that speaks to this topic.^13^ However, despite the known risks, U.S. national survey data shows that in 2022, 11.6% of Americans aged 18 and older, approximately 28.8 million people, reported cigarette use.^14^
+
+The burdens of cigarette smoke are shared amongst smokers and non-smokers. According to the 2014 U.S. Surgeon General’s Report, exposure to second-hand smoke increases stroke risk among non-smokers by 20-30%.6 However, smoking cessation can reduce the risk of cardiovascular disease and is beneficial at any age.^15^ Challenges to smoking cessation are highlighted by the discrepancies in attempts to quit and successful cessation: in 2022, among two thirds of U.S. adults who wanted to quit smoking, only half of that sample made an attempt to quit while only 8.8% successfully managed to stop smoking.^14^ This evidence points to the meaningful distinction between those who currently smoke, who formerly smoked, and those who have never smoked; this encourages the positioning of smoking status and history as a variable of interest.
+
+The variables of age and sex are fundamental to understanding the relationship between cigarette smoking and strokes. Evidence speaks to the heightened stroke risk: the likelihood of experiencing a stroke doubles every decade after 55 years of age, while 62% of Americans hospitalized for stroke are 65 years of age and older.^15,16^ Further, there are relationships that are demonstrated between age and cigarette use, where different age groups demonstrate different rates of cigarette use, highlighted by the 14.9% of Americans 45 to 64 years of age report cigarette use, compared to the 5.3% of Americans aged 18 to 24 years.^17^ This relationship can be expanded upon when accounting sex: while American men and women experience stroke similarly, women experience a greater share of stroke-related deaths and disability, accounting for 56.4% of stroke deaths in 2023, and men are more likely to smoke than women (13.1% compared to 10.1%).^17-19^ Accounting for age and sex is therefore necessary to isolate the association between smoking status and stroke to understand the demographic patterns that underlie both.
+
+Given this evidence base, this research aims to explore the association between experiencing strokes and cigarette smoking. Integral to this project includes the sociodemographic variables of age and sex, to understand how these variables may influence this relationship. While the evidence based on cigarette use, smoking cessation, and stroke risk are reflective of geographical and international differences, this study aims to clarify this relationship within an American context. Situated within this context, the present research examines the extent to which smoking status is associated with the likelihood of reporting a history of stroke among American adults after accounting for age and sex, contributing population-level evidence that can inform tobacco control and stroke prevention efforts as part of a broader public health response to preventing strokes from its prominent risk factors.
+
+# Dataset & Data Preparation
+
+Answering this research question began by first cleaning and extracting the data relevant to our inquiry. In line with our original research question we began by selecting sex, age, stroke, and smoking_status, and then removed any missing value points within those categories. Next, we turned these variables into categories so that we could use them as predictors for our final model. In cleaning this dataset we found that we kept all the reported “yes” stroke cases, however we lost 4 “no” stroke cases.
+
+```{r}
+# Load the data
+stroke_df <- read_csv("stroke_dataset.csv")
+
+# Cleaned data for descriptive statistics
+cleaned_df <- stroke_df %>% select(gender, age, stroke, smoking_status) %>% drop_na() %>%
+  mutate(
+    smoking_status = factor(
+      smoking_status,
+      levels = c("Never Smoked", "Former Smoker", "Current Smoker")
+    ),
+    gender = factor(
+      gender, 
+      levels = c("Male", "Female")),
+    stroke = factor(
+      stroke,
+      levels = c(0, 1),
+      labels = c("No", "Yes")
+    )
+)
+
+stroke_df %>% 
+  count(stroke) # n = 6053 raw
+
+cleaned_df %>% 
+  count(stroke) # n = 6049 cleaned
+```
+
+```{r}
+consort_flow <- stroke_df |>
+  mutate(
+    screened = SEQN,
+    excl_missing = case_when(
+      is.na(age) ~ "Missing Age",
+      is.na(gender) ~ "Missing Sex",
+      is.na(smoking_status) ~ "Missing Smoking Status",
+      is.na(stroke) ~ "Missing Stroke Status"
+    ),
+    final_sample = ifelse(is.na(excl_missing), SEQN, NA)
+  )
+
+p_simple <- consort_plot(
+  data = consort_flow,
+  orders = c(
+    screened = "Total Survey Participants",
+    excl_missing = "Excluded",
+    final_sample = "Final Analytic Cohort\n(Complete Age, Sex, Smoking & Stroke)"
+  ),
+  side_box = "excl_missing"
+)
+
+p_simple <- rapply(p_simple, function(x) {
+  if (is.character(x)) gsub("\u2022\\s*", "", x) else x
+}, how = "replace")
+
+plot(p_simple)
+```
+
+# Exploratory Data Analysis
+
+```{r}
+######## Descriptive Statistics (EDA) ########
+# Age table 
+age_table <- cleaned_df %>%
+  summarise(
+    N = n(),
+    Mean = mean(age),
+    SD = sd(age),
+    Median = median(age),
+    Q1 = quantile(age, 0.25),
+    Q3 = quantile(age, 0.75),
+    Minimum = min(age),
+    Maximum = max(age)
+  )
+```
+
+## Table 1: Age Distribution
+
+```{r}
+knitr::kable(age_table, digits = 2, caption = "Age distribution")
+```
+
+To begin exploratory data analysis, we chose to summarize the data brought forth by the now cleaned dataset in order to extract any themes or particular gaps that may need to be addressed first before moving forward and choosing a model. The first category we chose is age, where we discovered that the dataset tends to skew biased slightly towards the higher range of that that is available; the bias however is minimal as seen by the mean and median, 53.84 and 57 respectively, which sit only slightly above the center value of 50.
+
+## Table 2: Smoking Status
+
+```{r}
+smoking_table <- cleaned_df %>%
+  count(smoking_status, name = "N") %>%
+  mutate(Percent = 100 * N / sum(N))
+
+knitr::kable(smoking_table, digits = 2, caption = "Smoking status")
+
+```
+
+In the case of smoking status, we found a large bias towards the category of never smoked, with more than half the values weighing this class imbalance. This finding was crucial in informing our later decisions of what model to use in order to account for this bias, however it is important to note that based on our literature review, that this is reflective of outside research–while smoking is a present habit across age and sex, it is still the minority.
+
+## Table 3: Sex Distribution
+
+```{r}
+sex_table <- cleaned_df %>%
+  count(gender, name = "N") %>%
+  mutate(Percent = 100 * N / sum(N))
+
+knitr::kable(sex_table, digits = 2, caption = "Sex distribution")
+```
+
+While sex distribution biases more towards female with 55% of the data, because there are only two categories the bias is not so significant as to create a class imbalance. This finding allows us to feel confident in analyzing how sex is divided when paired with another predictor, which is especially relevant to our research question which is attempting to clarify the relationship between smoking status and stroke after accounting for age and sex.
+
+## Table 4: Stroke History
+
+```{r}
+# Stroke History table 
+stroke_table <- cleaned_df %>% 
+  count(stroke, name = "N") %>% 
+  rename(Stroke_history = stroke) %>% 
+  mutate(Percent = 100 * N / sum(N))
+
+knitr::kable(stroke_table, digits = 2, caption = "Stroke history")
+```
+
+Next was accounting for stroke history distribution across the dataset. This visualization was extremely important as it allowed us to see our largest class imbalance yet, with two categories and one value sitting at 95%. Our research question poses as one that necessitates accurate predictability, and with such a huge bias in the dataset this meant that we would need to adjust our model to account for this bias.
+
+## Table 5: Stroke history by smoking status and sex
+
+```{r}
+sex_smoking_summary <- cleaned_df %>%
+  group_by(smoking_status, gender) %>%
+  summarise(
+    N = n(),
+    Stroke_cases = sum(stroke == "Yes"),
+    Stroke_percent = 100 * mean(stroke == "Yes")
+  )
+
+knitr::kable(
+  sex_smoking_summary,
+  digits = 2,
+  caption = "Stroke history by smoking status and sex"
+)
+
+```
+
+In order to better understand how stroke cases presented themselves within smoking status and gender, we isolated all the yes cases (reported stroke). In doing so, we were able to find that both former smokers and current smokers had a higher rate of percentage for reported stroke cases with only a minimal discrepancy between the genders found within those categories. This finding supports the literature, which had determined that the risk of stroke was elevated based on smoking habits. The reason why the former smoking group reports higher stroke cases may be contributed to the fact that former smokers were older on average than current smokers. Unlike the class imbalance found in stroke cases, we would want to leave smoking status–a predictor–unchanged to ensure that it reflects reality.
+
+## Table 6: Age and stroke history by smoking status and sex
+
+```{r}
+summary_table <- cleaned_df %>%
+  group_by(smoking_status, gender) %>%
+  summarise(
+    N = n(),
+    Mean_age = mean(age, na.rm = TRUE),
+    SD_age = sd(age, na.rm = TRUE),
+    Stroke_cases = sum(stroke == "Yes"),
+    Stroke_percent = 100 * mean(stroke == "Yes"),
+    .groups = "drop"
+  )
+
+knitr::kable(
+  summary_table,
+  digits = 2,
+  col.names = c(
+    "Smoking status", "Sex", "N",
+    "Mean age", "SD age", "Stroke cases", "Stroke (%)"
+  ),
+  caption = "Age and stroke history by smoking status and sex")
+```
+
+Due to the low number of stroke cases in the overall dataset, it was important to see how sex, smoking status, and age categories situated themselves within the context of reported stroke cases. This table allowed us to confirm that there was a distinction between smoking status and stroke history, though again, it was important to recall that these values–while there was distinction between them–were still low (less than 15%), meaning that in answering our research question it was going to be difficult to have high precision with such an imbalance between stroke cases. The difference between the values in smoking status as compared to that of stroke cases–where 95% of our data is weighed to one value–smoking status is reflective of reality, and because we are using it as a predictor we can acknowledge that this distinction between smoking habits is appropriate.
+
+## Figure 1. Bar plot of Stroke History by Smoking Status and Gender
+
+```{r}
+# Bar plot of Stroke History by Smoking Status and Gender
+ggplot(
+  sex_smoking_summary,
+  aes(x = smoking_status, y = Stroke_percent, fill = gender)
+) +
+  geom_col(
+    position = position_dodge(width = 0.75),
+    width = 0.65
+  ) +
+  geom_text(
+    aes(label = paste0(round(Stroke_percent, 1), "%")),
+    position = position_dodge(width = 0.75),
+    vjust = -0.5,
+    size = 3.5
+  ) +
+  scale_fill_manual(
+    values = c("Male" = "#4682B4", "Female" = "#E9A66B")
+  ) +
+  scale_y_continuous(
+    expand = expansion(mult = c(0, 0.15))
+  ) +
+  labs(
+    title = "Stroke History by Smoking Status and Sex",
+    subtitle = "Percentages within each smoking-status and sex group",
+    x = "Smoking status",
+    y = "Participants reporting stroke (%)",
+    fill = "Sex"
+  ) +
+  theme_minimal(base_size = 12)
+```
+
+# Methods & Analysis
+
+Moving forward, we knew that our model would need to be adjusted based on the findings we discovered during the exploratory data analysis phase–primarily to address the concerns brought forth by the class imbalance in stroke cases. Since we are using known data and categories to predict a new value we were able to begin looking at supervised learning models as a method of answering our question. We decided to use KKNN, a weighted and more flexible version of KNN that allows for adjusting the weight placed on a certain value. Using Minkowski was the most appropriate option available because of its ability to allow encoded categorical predictors (in this case, age, gender, and smoking status) that have been turned to binary values (0-1) to be used for distance calculating. In addition, we could implement downsampling which would allow our training set to use an equal number of “Yes” cases to “No” cases for stroke history, despite the uneven distribution across the data. Downsampling reduces the number of non-stroke observations in our training data to create a more balanced representation of both groups. We also used 10-fold cross-validation to help tune our model, with our final model split being 70 percent for training and 30 percent for testing. (instead of the ideal 75/25) due to the class imbalance. In adjusting our training set we are able to focus the model on the specifics of our research question–selecting accurate predictors that match our query, and zooming in on the stroke cases to better understand the possible cause and effects between them. Our objective in this stage was to scale/adjust our training set to allow for better identification of positive stroke cases, and for this reason recall became the main metric when evaluating our models performance.
+
+```{r}
+######## KKNN Model ########
+set.seed(123)
+
+cleaned_df$stroke <- relevel(cleaned_df$stroke, ref = "Yes") # Set "No" as the reference level for stroke
+train_index <- createDataPartition(cleaned_df$stroke, p = 0.70, list = FALSE)
+
+df_train <- cleaned_df[train_index, ]
+df_test <- cleaned_df[-train_index, ]
+
+#Cross Validation 
+parameter_grid <- expand.grid(
+  kmax = 1:20,
+  distance = c(2,1),
+  kernel = "optimal"
+)
+
+kknn_model <- train(
+  stroke ~ smoking_status + age + gender,
+  data = df_train,
+  method = "kknn",
+  trControl = trainControl(method = "cv", number = 10, sampling = 'down'),
+  tuneGrid = parameter_grid,
+  metric = "Recall",
+  scale = TRUE
+)
+
+# Show the final settings
+kknn_model$finalModel$best.parameters
+
+# Show results
+kknn_model$results
+
+X_test <- df_test[, c("smoking_status", "age", "gender")]
+y_test <- df_test$stroke
+y_pred <- predict(kknn_model, newdata = X_test)
+
+#Accuracy
+test_accuracy <- mean(y_pred == y_test)
+test_accuracy
+
+# Confusion Matrix
+confusion_matrix <- caret::confusionMatrix(
+  data = y_pred, 
+  reference = y_test)
+
+# Display Confusion Matrix
+confusion_matrix$table
+
+#Precision and recall
+confusion_matrix$byClass[c("Precision", "Recall")]
+```
+
+# Results & Findings
+
+Our time spent in exploratory data analysis phase revealed that former smokers had the highest reported stroke prevalence at 7.42% and that people who reported having a stroke were generally older. To assess the findings of our KKNN model, we tested the model on the unseen data that was set aside earlier. The performance of our model was tested with several tools; comparing metrics of accuracy was important in order for us to see how the class imbalance affected our models reliability. Calculating the test accuracy gave us a percentage of 54%, indicating that our model–like our data–may be unbalanced. To investigate further we pulled data on our precision and recall metrics, which were 8% and 84% respectively. This metric lets us know that it successfully identified approximately 85% of individuals who actually had a history of stroke, however with a precision of 8% it also alerts us that many of the positive predictions were incorrect. These results highlight an important trade-off. Although our model was effective at identifying most stroke cases, it struggled to distinguish between individuals with and without a history of stroke. A confusion matrix allowed us to see this split more clearly: our model correctly identified 71 individuals with a history of stroke and 917 individuals without a history of stroke, and although we missed 13 actual stroke cases, we incorrectly classified 813 individuals as having a history of stroke. After some discussion, we determined that from a healthcare perspective, we would prefer to identify more potential positive cases, even if the consequences meant having more false positives. This is to ensure that our model lowers the chance of an individual who requires medical attention goes unnoticed. However this decision means while prioritizing recall helped us identify most stroke cases, the large number of false positives limits the efficiency and practical reliability of our model.
+
+# Discussion & Conclusion
+
+The findings of this study saw consistencies with the broader literature: amongst our sample, respondents who currently or formerly smoked reported a history of stroke at higher rates than those who had never smoked, with former smokers reporting the highest prevalence at 7.42%. Interestingly, the differences between male and female within each smoking category were minimal. While our KKNN model identified most individuals with a history of stroke, it partially answered our research question as it could not reliably separate them from those without a history of stroke.
+
+Our sample demonstrated that the highest prevalence of smokers fell upon former smokers rather than current smokers, which suggests interpreting these findings with caution. As evidenced in our exploratory data analysis, the average age amongst former smokers was higher than current smokers. This is important as literature suggests that the likelihood of stroke doubles every decade after 55 years of age.16,17 However, there are implications to our study design that are important to consider: given the cross sectional nature of our study, our approach lacks an element of time. For example, a respondent who quit smoking after experiencing a stroke would be categorized as a former smoker, increasing the number of strokes for the former smoker group, despite the stroke occurring while the individual was actively smoking cigarettes. While this may seem as a contradiction to the benefits of smoking cessation as outlined in the Background section, it also highlights the need for a study design that captures an element of time, as smoking status captured at a single point in time fails to identify the order in which smoking, quitting, and stroke occurs.
+
+There was an intentional compromise which was reflected in our model: prioritizing recall saw the model accurately identifying 71 of 84 stroke cases in the test set (84.5%), however, it also classified 884 respondents as incorrectly having a stroke where only 71 reported a history of stroke (precision of 8%). These findings should be contextualized: given that only 4.6% of the test set reported a stroke, the expectation for a model randomly guessing should reach a precision of 4.6%. Our model’s precision of 8% highlights that our predictors offered a slight improvement, however, not enough to support reliable classification. Further, our model’s overall accuracy of 54% could have been higher if classifying “No” for every respondent, which produces a high level of accuracy but would imply missing respondents who had a history of stroke. Looking from a public health perspective, it may be more imperative to prioritize recall, as a missed stroke case carries greater consequences than a false positive. According to our model’s precision, however, it would mean that our model correctly predicts stroke history for one respondent for every approximately eleven respondents without stroke history.
+
+## Limitations
+
+Class imbalance proved to be the biggest limitation to this study. Amongst respondents of the cleaned up data set, only approximately 5% of respondents reported a history of stroke. To address this limitation during model building, a KKNN approach, a weighted version of KNN, and downsampling was implemented for the training set to hold an equal number of “Yes” and “No” stroke cases. However, the final model could not reliably predict the "Yes" cases, which were the ones most relevant to our research question. Precision and recall for stroke were 0.080 and 0.845, respectively, highlighting that overall accuracy can be misleading on imbalance data: a model that mostly predicts "No" can still look accurate while failing to identify people who have had a stroke.
+
+Downsampling also included disadvantages. Balancing the training set implied eliminating a large section of non-stroke participants so that the model can learn from a condensed sample. With a reduced sample to work with, the model’s ability to learn patterns between participants is limited. The predictors themselves added to this limitation. Smoking status and sex are categorical and were encoded as binary values, so many respondents had identical or near-identical predictor profiles. This made it difficult for a distance-based model like KKNN to tell neighbouring observations apart. The model may therefore have been less able to detect an association between smoking and stroke than the broader evidence suggests exists.
+
+This imbalance represented in the data, however, is not a fault of the dataset but rather reflects real-world distribution of stroke prevalence. Despite stroke posing as a leading cause of death and disability, it is an uncommon event relative to the immense scale of the general population, which generally leads to imbalances in population health data. Thus, these findings should underscore the challenges to modelling population health outcomes and the need to integrate further efforts to model population health data better, including using larger and more current data sets or incorporating additional covariate clinical risks to this analysis including such as hypertension or BMI.
+
+# References
+
+(1) Murphy SL, Kochanek KD, Xu J, Arias E. Mortality in the United States, 2023. NCHS Data Brief, no. 521 [Internet]. Hyattsville (MD): National Center for Health Statistics; 2024 Dec [cited 2026 Nov 30]. Available from: <https://www.cdc.gov/nchs/products/databriefs/db521.htm>
+
+(2) Office of Disease Prevention and Health Promotion. (2022). Reduce stroke deaths — HDS‑03 - healthy people 2030 \| odphp.Health.Gov. Health.Gov. <https://odphp.health.gov/healthypeople/objectives-and-data/browse-objectives/heart-disease-and-stroke/reduce-stroke-deaths-hds-03>
+
+(3) Centers for Disease Control and Prevention. (2024, May 16). Preventing stroke. Stroke. <https://www.cdc.gov/stroke/prevention/index.html>
+
+(4) Pan B, Xiao J, Liu J, Shaohong Q, Qiuping Z, Mingwo P. The relationship between smoking and stroke: A meta-analysis. Medicine. 2019;98(12):e14872. Doi: 10.1097/MD.0000000000014872.
+
+(5) U.S. Department of Health and Human Services. The Health Consequences of Smoking—50 Years of Progress: A Report of the Surgeon General. Atlanta, GA: U.S. Department of Health and Human Services, Centers for Disease Control and Prevention, National Center for Chronic Disease Prevention and Health Promotion, Office on Smoking and Health; 2014.
+
+(6) Centers for Disease Control and Prevention. (2024, October 24). Stroke facts. Stroke; CDC. <https://www.cdc.gov/stroke/data-research/facts-stats/index.html>
+
+(7) Centers for Disease Control and Prevention. (2024, October 8). Burden of tobacco use in the U.S. Centers for Disease Control and Prevention. <https://www.cdc.gov/tobacco/campaign/tips/resources/data/cigarette-smoking-in-united-states.html>
+
+(8) Rexrode, K, Madsen, T, Yu, A, Carcel, C, Lichtman, J & Miller, E. (2022). The Impact of Sex and Gender on Stroke. Circulation Research, 130, 512-528. <https://doi.org/10.1161/CIRCRESAHA.121.319915>
+
+(9) Murphy SL, Kochanek KD, Xu J, Arias E. Mortality in the United States, 2023. NCHS Data Brief, no. 521 [Internet]. Hyattsville (MD): National Center for Health Statistics; 2024 Dec [cited 2026 Nov 30]. Available from: <https://www.cdc.gov/nchs/products/databriefs/db521.htm>
+
+(10) Renedo D, Acosta JN, Leasure AC, Sharma R, Krumholz HM, de Havenon A, et al. Burden of ischemic and hemorrhagic stroke across the US from 1990 to 2019. JAMA Neurol. 2024;81(4):394–404. <doi:10.1001/jamaneurol.2024.0190>
+
+(11) Bushnell C, Kernan WN, Sharrief AZ, Chaturvedi S, Cole JW, Cornwell WK, et al. 2024 guideline for the primary prevention of stroke: a guideline from the American Heart Association/American Stroke Association. Stroke. 2024;55(12):e344–424. <doi:10.1161/STR.0000000000000475>
+
+(12) Shah RS, Cole JW. Smoking and stroke: the more you smoke the more you stroke. Expert Rev Cardiovasc Ther. 2010;8(7):917–32. <doi:10.1586/erc.10.56>
+
+(13) O’Donnell MJ, Chin SL, Rangarajan S, Xavier D, Liu L, Zhang H, et al. Global and regional effects of potentially modifiable risk factors associated with acute stroke in 32 countries (INTERSTROKE): a case-control study. Lancet. 2016;388(10046):761–75. [doi:10.1016/S0140-6736(16)30506-2](doi:10.1016/S0140-6736(16)30506-2){.uri}
+
+(14) VanFrank B, Malarcher A, Cornelius ME, Schecter A, Jamal A, Tynan M. Adult smoking cessation — United States, 2022. MMWR Morb Mortal Wkly Rep. 2024;73(29):633–41. <doi:10.15585/mmwr.mm7329a1>
+
+(15) Yousufuddin M, Young N. Aging and ischemic stroke. Aging (Albany NY). 2019;11(9):2542–4. <doi:10.18632/aging.101931>
+
+(16) Jackson G, Chari K. National Hospital Care Survey demonstration projects: stroke inpatient hospitalizations. Natl Health Stat Report. 2019 Nov;(132):1–11.
+
+(17) Centers for Disease Control and Prevention. Burden of cigarette use in the U.S. [Internet]. Atlanta (GA): Centers for Disease Control and Prevention; [cited 2026 Nov 30]. Available from: <https://www.cdc.gov/tobacco/campaign/tips/resources/data/cigarette-smoking-in-united-states.html>
+
+(18) Palaniappan LP, Allen NB, Almarzooq ZI, Anderson CAM, Arora P, Avery CL, et al. 2026 heart disease and stroke statistics: a report of US and global data from the American Heart Association. Circulation. 2026;153(9):e275–e906. <doi:10.1161/CIR.0000000000001412>
+
+(19) Rexrode KM, Madsen TE, Yu AYX, Carcel C, Lichtman JH, Miller EC. The impact of sex and gender on stroke. Circ Res. 2022;130(4):512–28. <doi:10.1161/CIRCRESAHA.121.319915>
+
+# Team's Contributions
+
+- Hale Chen: Descriptive statistics, predictions and stroke prediction visualizations
+- Suzanne Eveland: Report assembly, methods/results writing, and references
+- Karo Rastegari: Classification (KKNN); diagnostics and reproducible code 
+- Arka Roy: Project coordination; research question, hypotheses and rationale 
+- Alex Zhuang: Dataset sourcing, data dictionary, sample description and cleaning, Classification (KKNN) tuning, submission logistics
