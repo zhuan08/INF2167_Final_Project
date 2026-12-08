@@ -120,8 +120,10 @@ knitr::kable(
   caption = "Age and stroke history by smoking status and sex"
 
 # Bar plot of Stroke History by Smoking Status and Gender
-ggplot(sex_smoking_summary,
-       aes(x = smoking_status, y = Stroke_percent)) +
+ggplot(
+  sex_smoking_summary,
+  aes(x = smoking_status, y = Stroke_percent, fill = gender)
+) +
   geom_col(
     position = position_dodge(width = 0.75),
     width = 0.65
@@ -132,8 +134,12 @@ ggplot(sex_smoking_summary,
     vjust = -0.5,
     size = 3.5
   ) +
-  scale_fill_manual(values = c("#4682B4", "#E9A66B")) +
-  scale_y_continuous(expand = expansion(mult = c(0, 0.15))) +
+  scale_fill_manual(
+    values = c("Male" = "#4682B4", "Female" = "#E9A66B")
+  ) +
+  scale_y_continuous(
+    expand = expansion(mult = c(0, 0.15))
+  ) +
   labs(
     title = "Stroke History by Smoking Status and Sex",
     subtitle = "Percentages within each smoking-status and sex group",
